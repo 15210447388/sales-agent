@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.salesagent.repository.ChatMemoryRepository">
+    <sql id="base_cuolum">
+        select id         as id,
+               session_id as sessionId,
+               messages   AS messages,
+               updated_at AS updatedAt
+        from chat_memory
+        where 1 = 1
+    </sql>
+    <delete id="deleteBySessionId" parameterType="java.lang.String">
+        delete from chat_memory where  session_id = #{sessionId}
+    </delete>
+    <select id="findBySessionId" resultType="com.salesagent.entity.ChatMemory"
+            parameterType="java.lang.String">
+        <include refid="base_cuolum"></include>
+        and session_id = #{sessionId}
+    </select>
+</mapper>

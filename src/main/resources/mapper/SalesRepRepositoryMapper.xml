@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.salesagent.repository.SalesRepRepository">
+    <sql id="base_colum">
+        select id         as id,
+               name       as name,
+               region_id  AS regionId,
+               role       AS role,
+               email      AS email,
+               created_at as createdAt
+        from sales_rep
+        where 1 = 1
+    </sql>
+    <select id="findByRegionId" resultType="com.salesagent.entity.SalesRep" parameterType="java.lang.Long">
+        <include refid="base_colum"></include>
+        AND region_id = #{regionId}
+    </select>
+    <select id="findByRole" resultType="com.salesagent.entity.SalesRep" parameterType="java.lang.String">
+        <include refid="base_colum"></include>
+        AND role = #{role}
+    </select>
+    <select id="findByName" resultType="com.salesagent.entity.SalesRep" parameterType="java.lang.String">
+        <include refid="base_colum"></include>
+        AND name = #{name}
+    </select>
+    <select id="findByRoleAndRegionId" resultType="com.salesagent.entity.SalesRep">
+        <include refid="base_colum"></include>
+        AND role = #{role} AND region_id = #{regionId}
+    </select>
+</mapper>

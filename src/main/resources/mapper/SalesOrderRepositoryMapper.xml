@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.salesagent.repository.SalesOrderRepository">
+    <sql id="base_colum">
+        select id,
+               order_no      as orderNo,
+               rep_id        as reqId,
+               product_id    as productId,
+               region_id     as regionId,
+               customer_name as customerId,
+               quantity      as quantity,
+               unit_price    as unitPrice,
+               amount        as amount,
+               cost          as cost,
+               profit        as profit,
+               status        as status,
+               order_date    as orderDate,
+               created_at    as createdAt
+        from sales_order
+        where 1 = 1
+    </sql>
+
+    <select id="findByRepIdAndOrderDateBetween" resultType="com.salesagent.entity.SalesOrder">
+          <include refid="base_colum"/>
+          AND rep_id = #{reqId} AND order_Date BETWEEN #{start} AND #{end}
+    </select>
+    <select id="findByRegionIdAndOrderDateBetween" resultType="com.salesagent.entity.SalesOrder">
+        <include refid="base_colum"/>
+        AND region_Id = #{regionId} AND order_Date BETWEEN #{start} AND #{end}
+    </select>
+    <select id="findByProductIdAndOrderDateBetween" resultType="com.salesagent.entity.SalesOrder">
+        <include refid="base_colum"/>
+        AND product_id = #{productId} AND order_Date BETWEEN #{start} AND #{end}
+    </select>
+    <select id="sumAmountByRegion" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(o.amount), 0) FROM sales_order o
+        WHERE o.region_id = #{regionId} AND o.status = 'COMPLETED'
+        AND o.order_Date BETWEEN #{start} AND #{end}
+    </select>
+    <select id="sumAmountByRep" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(o.amount), 0) FROM sales_order o
+        WHERE o.rep_Id = #{repId} AND o.status = 'COMPLETED'
+        AND o.order_Date BETWEEN #{start} AND #{end}
+    </select>
+    <select id="findRepRanking" resultType="com.salesagent.entity.SelectObject">
+        SELECT o.rep_id as repId, SUM(o.amount) AS total FROM sales_order o
+        WHERE o.status = 'COMPLETED' AND o.order_Date BETWEEN #{start} AND #{end}
+        GROUP BY o.rep_id ORDER BY total DESC
+    </select>
+    <select id="findRegionRanking" resultType="com.salesagent.entity.SelectObject">
+        SELECT o.region_id AS regionId, SUM(o.amount) AS total FROM sales_order o
+        WHERE o.status = 'COMPLETED' AND o.order_Date BETWEEN #{start} AND #{end}
+        GROUP BY o.region_id ORDER BY total DESC
+    </select>
+    <select id="findProductRanking" resultType="com.salesagent.entity.SelectObject">
+        SELECT o.product_id AS productId, SUM(o.amount) AS total, SUM(o.quantity) AS qty
+        FROM sales_order o WHERE o.status = 'COMPLETED'
+        AND o.order_Date BETWEEN #{start} AND #{end}
+        GROUP BY o.product_id ORDER BY total DESC
+    </select>
+    <select id="findMonthlyTrend" resultType="com.salesagent.entity.SelectObject">
+        SELECT DATE_FORMAT(order_date, '%Y-%m') AS month,
+        SUM(amount) AS total, COUNT(*) AS orderCount
+        FROM sales_order WHERE status = 'COMPLETED'
+        AND (#{regionId} IS NULL OR region_id = #{regionId})
+        AND order_date BETWEEN #{start} AND #{end}
+        GROUP BY month ORDER BY month
+    </select>
+    <select id="findLastOrderDateByProduct" resultType="java.time.LocalDate">
+        SELECT MAX(o.order_Date) FROM sales_order o
+        WHERE o.product_id = #{productId} AND o.status = 'COMPLETED'
+    </select>
+    <select id="findRefundRateByRep" resultType="com.salesagent.entity.SelectObject">
+        SELECT o.rep_id AS repId,
+        SUM(CASE WHEN o.status = 'REFUNDED' THEN 1 ELSE 0 END) AS refunded,
+        COUNT(*) AS countTotal
+        FROM sales_order o WHERE o.order_Date BETWEEN #{start} AND #{end}
+        GROUP BY o.rep_id
+    </select>
+    <select id="countCompletedByRegion" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM sales_order o
+        WHERE o.region_id = #{regionId} AND o.status = 'COMPLETED'
+        AND o.order_date BETWEEN #{start} AND #{end}
+    </select>
+    <select id="findLastOrderDateByProductAndRegion" resultType="java.time.LocalDate">
+        SELECT MAX(o.order_date)
+        FROM sales_order o
+        WHERE o.product_id = #{productId}
+          AND o.status = 'COMPLETED'
+          AND o.region_id = #{regionId}
+    </select>
+    <select id="findRefundRateByRepAndRegion" resultType="com.salesagent.entity.SelectObject">
+        SELECT o.rep_id,
+            SUM(CASE WHEN o.status = 'REFUNDED' THEN 1 ELSE 0 END) AS refunded,
+            COUNT(*) AS countTotal
+            FROM sales_order o
+            WHERE o.order_date BETWEEN #{start} AND #{end} AND o.region_id = #{regionId}
+            GROUP BY o.rep_id
+    </select>
+    <select id="countRefundedByRep" resultType="java.lang.Long">
+        SELECT COUNT(o) FROM sales_order o
+            WHERE o.rep_id = #{repId} AND o.status = 'REFUNDED'
+            AND o.order_date BETWEEN #{start} AND #{end}
+
+    </select>
+    <select id="countByRepId" resultType="java.lang.Long">
+        SELECT COUNT(o) FROM sales_order o
+            WHERE o.rep_id = #{repId}
+            AND o.order_date BETWEEN #{start} AND #{end}
+    </select>
+</mapper>

@@ -1,0 +1,95 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: sales-agent
+  main:
+    web-application-type: servlet   # 同时引了 webflux 时强制使用 servlet 模式，避免 actuator 端点映射异常
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+#      password: jichi1234   # 如果 Redis 设了密码就打开这行
+      database: 0
+
+  # 数据库
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/salse?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  # SQL 初始化（建表 + 测试数据，IF NOT EXISTS + INSERT IGNORE 安全重复执行）
+  sql:
+    init:
+      mode: never
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/data.sql
+# MyBatis Plus 配置
+mybatis-plus:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.salesagent.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# LangChain4j OpenAI 兼容接口 → DashScope
+langchain4j:
+  open-ai:
+    chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-ws-H.RYIMDPD.MBEz.MEQCIAbMaZeQeOnSfSU1G5gOs6iGvlvnrMyu-RkpJfZ1hWfBAiAlL-iV9VDnC1kEmDBik3RPtpC-zbX-UYI3aem5Z-l8QA   # 从环境变量读，不要硬编码
+      model-name: qwen-max
+      temperature: 0.1          # 数据分析场景用低温度，减少随机性
+      max-tokens: 2048
+    streaming-chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-ws-H.RYIMDPD.MBEz.MEQCIAbMaZeQeOnSfSU1G5gOs6iGvlvnrMyu-RkpJfZ1hWfBAiAlL-iV9VDnC1kEmDBik3RPtpC-zbX-UYI3aem5Z-l8QA   # 从环境变量读，不要硬编码
+      model-name: qwen-max
+      temperature: 0.1
+      max-tokens: 2048
+
+# Sa-Token 配置（轻量权限框架）
+sa-token:
+  token-name: Authorization
+  timeout: 86400
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-log: false
+
+# Actuator 用于查询累计 Token 数
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+  endpoint:
+    health:
+      show-details: always
+
+# 应用自定义配置
+sales-agent:
+  tool:
+    anomaly-threshold-days: 5
+    trend-drop-threshold: 0.3
+
+logging:
+  level:
+    com.salesAgent: DEBUG
+    dev.langchain4j: DEBUG
+app:
+  auth:
+    enabled: true
